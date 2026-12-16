@@ -79,10 +79,16 @@ class GuardFixtures(unittest.TestCase):
             self.assertEqual(run(call("Edit", other.name, self.root), self.root).returncode, 0)
 
     def test_the_project_folder_from_the_environment_wins_over_cwd(self) -> None:
-        payload = call("Edit", "tests/fixtures/orders.json", self.root)
+        with tempfile.TemporaryDirectory() as elsewhere:
+            payload = call("Edit", str(self.root / "tests" / "fixtures" / "orders.json"), self.root)
+            payload["cwd"] = elsewhere
+            self.assertEqual(run(payload, self.root, env_root=True).returncode, 2)
+            self.assertEqual(run(payload, self.root).returncode, 0)
+
+    def test_the_guard_file_is_found_from_a_subfolder(self) -> None:
+        payload = call("Edit", str(self.root / "tests" / "fixtures" / "orders.json"), self.root)
         payload["cwd"] = str(self.root / "src")
-        self.assertEqual(run(payload, self.root, env_root=True).returncode, 2)
-        self.assertEqual(run(payload, self.root).returncode, 0)
+        self.assertEqual(run(payload, self.root).returncode, 2)
 
     def test_input_that_is_not_the_expected_json_never_blocks(self) -> None:
         for text in ("", "not json", "[]", '{"tool_name": "Edit"}', '{"tool_name": "Edit", "tool_input": {"file_path": 7}}'):
@@ -94,6 +100,87 @@ class GuardFixtures(unittest.TestCase):
         (self.root / ".fixtures-guard").write_text("#*\n\n  # indented comment\n")
         self.assertEqual(run(call("Edit", "#draft.json", self.root), self.root).returncode, 0)
         self.assertEqual(run(call("Edit", "src/app.py", self.root), self.root).returncode, 0)
+
+    # The tests below came from two independent reviews of the first version.
+
+    def test_the_guard_file_itself_cannot_be_edited(self) -> None:
+        for tool in ("Edit", "Write"):
+            with self.subTest(tool=tool):
+                result = run(call(tool, ".fixtures-guard", self.root), self.root)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("Only the owner", result.stderr)
+
+    def test_the_block_message_does_not_point_at_a_way_round(self) -> None:
+        result = run(call("Edit", "tests/fixtures/orders.json", self.root), self.root)
+        self.assertNotIn("remove the pattern", result.stderr)
+
+    def test_a_change_of_case_does_not_get_past_the_guard(self) -> None:
+        if not (self.root / "TESTS" / "fixtures" / "orders.json").exists():
+            self.skipTest("this filesystem tells upper case from lower case")
+        for path in ("Tests/Fixtures/orders.json", str(self.root / "TESTS" / "fixtures" / "orders.json"), ".Fixtures-Guard"):
+            with self.subTest(path=path):
+                self.assertEqual(run(call("Edit", path, self.root), self.root).returncode, 2)
+
+    def test_patterns_written_the_gitignore_way_still_guard(self) -> None:
+        forms = (
+            "tests/fixtures/",
+            "tests/fixtures",
+            "./tests/fixtures/*",
+            "/tests/fixtures/*",
+            "tests\\fixtures\\*",
+            "tests/fixtures/*  # the evidence",
+            "\ufefftests/fixtures/*",
+        )
+        for form in forms:
+            with self.subTest(form=form):
+                (self.root / ".fixtures-guard").write_text(form + "\n", encoding="utf-8")
+                self.assertEqual(run(call("Edit", "tests/fixtures/deep/one.json", self.root), self.root).returncode, 2)
+                self.assertEqual(run(call("Edit", "src/app.py", self.root), self.root).returncode, 0)
+
+    def test_a_pattern_that_names_one_file_does_not_guard_its_neighbours(self) -> None:
+        (self.root / ".fixtures-guard").write_text("tests/fixtures/orders.json\n")
+        self.assertEqual(run(call("Edit", "tests/fixtures/orders.json", self.root), self.root).returncode, 2)
+        self.assertEqual(run(call("Edit", "tests/fixtures/notes.ipynb", self.root), self.root).returncode, 0)
+
+    def test_a_guard_file_that_cannot_be_read_blocks_and_says_why(self) -> None:
+        guard = self.root / ".fixtures-guard"
+        guard.write_text("tests/fixtures/*\n", encoding="utf-16")
+        result = run(call("Edit", "src/app.py", self.root), self.root)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("UTF-8", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        guard.unlink()
+        guard.mkdir()
+        result = run(call("Edit", "src/app.py", self.root), self.root)
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_a_fixture_behind_a_link_that_leaves_the_project_is_guarded(self) -> None:
+        with tempfile.TemporaryDirectory() as outside:
+            (Path(outside) / "big.json").write_text("{}")
+            (self.root / "tests" / "fixtures" / "shared").symlink_to(outside, target_is_directory=True)
+            self.assertEqual(run(call("Edit", "tests/fixtures/shared/big.json", self.root), self.root).returncode, 2)
+
+    def test_a_link_into_the_fixtures_does_not_get_past_the_guard(self) -> None:
+        (self.root / "side-door").symlink_to(self.root / "tests" / "fixtures", target_is_directory=True)
+        self.assertEqual(run(call("Edit", "side-door/orders.json", self.root), self.root).returncode, 2)
+
+    def test_a_broken_link_at_a_fixture_path_is_guarded(self) -> None:
+        (self.root / "tests" / "fixtures" / "gone.json").symlink_to(self.root / "nowhere.json")
+        self.assertEqual(run(call("Write", "tests/fixtures/gone.json", self.root), self.root).returncode, 2)
+
+    def test_a_path_the_hook_cannot_follow_never_ends_in_a_crash(self) -> None:
+        (self.root / "tests" / "fixtures" / "loop").symlink_to("loop")
+        for path in ("tests/fixtures/loop/x.json", "src/" + "a" * 5000, "src/\x00bad"):
+            with self.subTest(path=path[:30]):
+                result = run(call("Edit", path, self.root), self.root)
+                self.assertIn(result.returncode, (0, 2))
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_input_the_hook_ignores_is_named_on_stderr(self) -> None:
+        result = run("not json", self.root)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("nothing was checked", result.stderr)
 
 
 if __name__ == "__main__":
