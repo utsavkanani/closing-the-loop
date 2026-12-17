@@ -1,0 +1,12 @@
+{
+  "name": "closing-the-loop",
+  "description": "One plugin: closed-loop development with coding agents.",
+  "owner": { "name": "Utsav Kanani" },
+  "plugins": [
+    {
+      "name": "closing-the-loop",
+      "description": "Reviewer agents, loop skills, templates and a hook that guards fixtures.",
+      "source": "./"
+    }
+  ]
+}

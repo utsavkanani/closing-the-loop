@@ -1,0 +1,10 @@
+{
+  "name": "closing-the-loop",
+  "description": "Closed-loop development with coding agents: four loops, each closed by independent evidence and a decision. Reviewer agents, loop skills, templates and a hook that guards fixtures.",
+  "version": "0.1.0",
+  "author": { "name": "Utsav Kanani" },
+  "homepage": "https://github.com/utsavkanani/closing-the-loop",
+  "repository": "https://github.com/utsavkanani/closing-the-loop",
+  "license": "MIT",
+  "keywords": ["agents", "code-review", "spec-driven-development", "workflow"]
+}

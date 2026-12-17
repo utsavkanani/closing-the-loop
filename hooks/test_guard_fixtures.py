@@ -182,6 +182,52 @@ class GuardFixtures(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("nothing was checked", result.stderr)
 
+    # The tests below came from a third reviewer, who read the fixed version cold.
+
+    def test_a_change_of_case_in_the_project_folder_does_not_get_past_the_guard(self) -> None:
+        other = Path(str(self.root).swapcase())
+        if not (other / "tests" / "fixtures" / "orders.json").exists():
+            self.skipTest("this filesystem tells upper case from lower case")
+        for path in (other / "tests" / "fixtures" / "orders.json", other / ".fixtures-guard"):
+            for env_root in (True, False):
+                with self.subTest(path=path.name, env_root=env_root):
+                    self.assertEqual(run(call("Write", str(path), self.root), self.root, env_root=env_root).returncode, 2)
+
+    def test_a_different_unicode_form_of_a_name_does_not_get_past_the_guard(self) -> None:
+        composed, split = "caf\u00e9", "cafe\u0301"
+        (self.root / "data" / composed).mkdir(parents=True)
+        (self.root / "data" / composed / "a.json").write_text("{}")
+        (self.root / "data" / (composed + ".json")).write_text("{}")
+        if not (self.root / "data" / (split + ".json")).exists():
+            self.skipTest("this filesystem treats the two forms as different names")
+        (self.root / ".fixtures-guard").write_text(f"data/{composed}.json\ndata/{composed}/\n", encoding="utf-8")
+        for path in (f"data/{split}.json", f"data/{split}/a.json"):
+            with self.subTest(path=path):
+                self.assertEqual(run(call("Edit", path, self.root), self.root).returncode, 2)
+        (self.root / ".fixtures-guard").write_text(f"data/{split}.json\n", encoding="utf-8")
+        self.assertEqual(run(call("Edit", f"data/{composed}.json", self.root), self.root).returncode, 2)
+
+    def test_a_relative_path_is_read_from_the_working_folder(self) -> None:
+        payload = call("Edit", "fixtures/orders.json", self.root)
+        payload["cwd"] = str(self.root / "tests")
+        self.assertEqual(run(payload, self.root, env_root=True).returncode, 2)
+        self.assertEqual(run(payload, self.root).returncode, 2)
+
+    def test_a_second_guard_list_planted_lower_down_does_not_switch_the_first_off(self) -> None:
+        (self.root / "src" / ".fixtures-guard").write_text("# nothing listed\n")
+        payload = call("Edit", str(self.root / "tests" / "fixtures" / "orders.json"), self.root)
+        payload["cwd"] = str(self.root / "src")
+        self.assertEqual(run(payload, self.root).returncode, 2)
+        payload = call("Edit", str(self.root / ".fixtures-guard"), self.root)
+        payload["cwd"] = str(self.root / "src")
+        self.assertEqual(run(payload, self.root).returncode, 2)
+
+    def test_the_block_message_quotes_the_line_as_the_owner_wrote_it(self) -> None:
+        (self.root / ".fixtures-guard").write_text("./tests/fixtures/   # the evidence\n")
+        result = run(call("Edit", "tests/fixtures/orders.json", self.root), self.root)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("`./tests/fixtures/`", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
