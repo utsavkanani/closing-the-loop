@@ -145,8 +145,9 @@ past the guard on a Mac. A guard list saved in the wrong encoding crashed
 the hook, and a crashed hook lets the edit through. Patterns written the
 way anyone would write them matched nothing and said nothing.
 
-Then the part that is not delegated. Each finding was reproduced before
-anything was touched, and I decided each one: nine fixed, one documented,
+Then the part that is not delegated. Each finding was checked before
+anything was touched. Most were reproduced by running them; one could not
+be, because nobody ran it on Windows. I decided each one: nine fixed, one documented,
 one partly fixed, three declined with a written reason. Each fix started
 with a test that failed. One finding changed the design, so it went back
 to the design loop as a new decision record. The full table is in
