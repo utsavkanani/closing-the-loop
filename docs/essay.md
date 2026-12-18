@@ -1,10 +1,24 @@
-# Closing the loop, part 1: the owner in the loop
+# Closing the loop, part 1: agents write, engineers decide
 
-## 1. Output is cheap now
+## 1. Who decides
 
-A coding agent will write a spec, a design, a module and its tests in
-less time than it takes me to read one of them. Several agents will do it
-in parallel. None of that tells me whether any of it is right.
+The direction of travel in software is the factory. Specs go in, agents
+write the code, automated checks pass it, and it merges. In the strongest
+form no person writes the code or reads it. One team published its rules
+in February 2026: "Code must not be written by humans" and "Code must not
+be reviewed by humans". The source is in [`reading.md`](reading.md).
+
+I use specs and coding agents every day, and I am not arguing against
+either. I am in the other camp on one point, which is who decides. Agents
+can write the code. A person still has to decide whether it is right, and
+I do not think that decision can be handed to the same machinery that
+wrote it. This essay is my reason, with one small case that anyone can
+check.
+
+Start with what agents changed. A coding agent will write a spec, a
+design, a module and its tests in less time than it takes me to read one
+of them. Several agents will do it in parallel. None of that tells me
+whether any of it is right.
 
 The trouble is not that agents are careless. It is that an author, human
 or model, reads what it meant to write. Tests written by the author of
@@ -207,7 +221,7 @@ Last, scale. Everything here assumes one owner who reads every finding
 and makes every call. That is a limit, and it is the reason for a second
 part.
 
-## 8. Two approaches
+## 8. Where the two camps meet
 
 What I have described is one way to work with agents: the owner in the
 loop. A person chooses between options, triages each finding and signs
@@ -216,15 +230,22 @@ decision is expensive.
 
 The other way is the software factory: a queue of work, agents that run
 without anyone watching, automated gates, and changes merged with no
-person approving each one. There the person's decision moves up a level,
-from each finding to the rules, the gates and a sample of what comes
-out. I have not built one, and nothing in this repository is one.
+person approving each one. As I read it, people have not left a factory.
+Someone still chooses the specs, the scenarios and the gates. The
+decision has moved up a level, from each finding to the rules and a
+sample of what comes out. I have not built one, and nothing in this
+repository is one.
 
-The two meet at the gate. A factory is only as good as what it accepts
-as "verified", and this essay is about how easy it is to be wrong about
-that: a guard with passing tests that the agent could switch off. Part 2
-will be about what has to change for the decisions here to be made once,
-as policy, and still be trusted.
+So the disagreement is narrower than "people or no people". It is about
+order. A decision can become a rule only once you know what the rule lets
+through, and this essay is about how easy it is to be wrong about that: a
+guard with passing tests that the agent could switch off, and a fix that
+opened a new hole. Both were found by readers who had not built the
+guard, and a person decided what to do about each.
+
+The two camps meet at the gate. A factory is only as good as what it
+accepts as "verified". Part 2 will be about what has to be true before
+the decisions here can be made once, as policy, and still be trusted.
 
 ## 9. If you are starting
 

@@ -3,6 +3,10 @@
 Closed-loop development with coding agents: a small playbook and a Claude
 Code plugin.
 
+The trend in software is the factory: specs in, merged code out, and in
+its strongest form no person writes or reviews the code. This repository
+is the other approach. Agents write the code and a person decides.
+
 Coding agents make output cheap. That does not make it right. A loop makes
 work trustworthy only when two things close it: **evidence from something
 independent of the author, and a decision by a person.** This repository is

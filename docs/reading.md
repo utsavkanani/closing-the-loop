@@ -82,6 +82,25 @@ removes confidence until it is evaluated again.
 *Here:* agreement on the principle. This repository is one person's
 working set-up for it, not a method with a product behind it.
 
+## The software factory
+
+**[Software Factories And The Agentic Moment](https://factory.strongdm.ai/)**,
+Justin McCarthy, StrongDM, 6 February 2026. The clearest statement of the
+other approach. Two of its rules: "Code must not be written by humans"
+and "Code must not be reviewed by humans". It describes "non-interactive
+development where specs + scenarios drive agents that write code, run
+harnesses, and converge without human review."
+*Here:* the opposite choice on review. A person reads the findings and
+decides each one. I have not built a factory, and
+[the essay](essay.md) says where I think the two camps meet.
+
+**[How StrongDM's AI team build serious software without even looking at the code](https://simonwillison.net/2026/Feb/7/software-factory/)**,
+Simon Willison, 7 February 2026. A report on that factory, with the
+question I would ask too: "How could that possibly be a sensible strategy
+when we all know how prone LLMs are to making inhuman mistakes?"
+*Here:* one small, checkable case of that question. A guard with passing
+tests that the agent could switch off.
+
 ## Where the older parts come from
 
 **[Create a spike solution](http://www.extremeprogramming.org/rules/spike.html)**,
